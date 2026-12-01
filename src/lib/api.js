@@ -1,5 +1,16 @@
 export const TOKEN_KEY = 'documind_token'
 
+const API_BASE = (import.meta.env.VITE_API_BASE || '').replace(/\/+$/, '')
+
+/**
+ * Resolve an API path against VITE_API_BASE when configured (production),
+ * falling back to relative paths for local Vite dev proxy.
+ */
+export function apiUrl(path) {
+  if (!API_BASE || /^https?:\/\//i.test(path)) return path
+  return `${API_BASE}${path.startsWith('/') ? path : `/${path}`}`
+}
+
 let sessionExpiredNotified = false
 
 export function getToken() {
@@ -55,7 +66,7 @@ async function request(
     finalBody = JSON.stringify(body)
   }
 
-  const res = await fetch(path, {
+  const res = await fetch(apiUrl(path), {
     method,
     headers: finalHeaders,
     body: finalBody,
@@ -89,7 +100,7 @@ export const del = (path, opts) => request(path, { ...opts, method: 'DELETE' })
 export async function getBlob(path, { signal, auth = true } = {}) {
   const token = auth ? getToken() : null
   const headers = token ? { Authorization: `Bearer ${token}` } : {}
-  const res = await fetch(path, { method: 'GET', headers, signal })
+  const res = await fetch(apiUrl(path), { method: 'GET', headers, signal })
 
   if (res.status === 401 && token) {
     handleExpiredSession()
@@ -108,7 +119,7 @@ export async function getBlob(path, { signal, auth = true } = {}) {
 export function upload(path, formData, { onProgress, auth = true } = {}) {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest()
-    xhr.open('POST', path)
+    xhr.open('POST', apiUrl(path))
 
     const token = auth ? getToken() : null
     if (token) {

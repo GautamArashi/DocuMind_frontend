@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { WifiOff } from 'lucide-react'
+import { apiUrl } from '../../lib/api'
 
 const HEALTH_POLL_MS = 30_000
 
@@ -13,7 +14,7 @@ export function ServerHealthBanner() {
     const checkHealth = async () => {
       if (document.visibilityState !== 'visible') return
       try {
-        const res = await fetch('/api/health', { method: 'GET', cache: 'no-store' })
+        const res = await fetch(apiUrl('/api/health'), { method: 'GET', cache: 'no-store' })
         if (!active) return
         setUnreachable(!res.ok && res.status >= 500)
       } catch {
